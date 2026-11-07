@@ -35,7 +35,7 @@ json.dump({
 
 # service worker: version = run date + hash of the shell files, so any change refreshes the cache
 shell = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
-         "img/stage.webp", "img/panel.webp", "img/workshop.webp", "img/boardroom.webp",
+         "img/stage.webp", "img/logo.webp", "img/panel.webp", "img/workshop.webp", "img/boardroom.webp",
          "fonts/pjs-500.woff2", "fonts/pjs-600.woff2", "fonts/pjs-700.woff2", "fonts/pjs-800.woff2", "conferences.json"]
 h = hashlib.sha1()
 for f in sorted(p for p in shell if p != "./"):
