@@ -62,5 +62,12 @@
     if (!best) return { list: [], tier: 'none' };
     return { list: list.filter(function (e, i) { return sc[i] === best; }), tier: 'closest' };
   }
-  return { words: words, index: index, run: run };
+  // filter-list lookup (City, Specialty): ignores stray spaces, commas, missing spaces; "text" may carry extra words such as the state
+  function pick(opts, q) {
+    var t = words(q); if (!t.length) return opts;
+    var r = opts.filter(function (o) { var w = words(o.text); return t.every(function (x) { return w.some(function (y) { return y.indexOf(x) === 0; }); }); });
+    if (!r.length) { var j = t.join(''); r = opts.filter(function (o) { return words(o.text).join('').indexOf(j) >= 0; }); }
+    return r;
+  }
+  return { words: words, index: index, run: run, pick: pick };
 });

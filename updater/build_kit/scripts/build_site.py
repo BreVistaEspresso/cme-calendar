@@ -11,7 +11,7 @@ asof = f"{d:%B} {d.day}, {d.year}"
 rows = json.load(open(data_path, encoding="utf-8"))
 
 KEEP = ["id", "name", "society", "specialty", "precision", "start", "end", "year", "month", "dates", "location", "city",
-        "format", "url", "status", "verified", "verified_on", "verification", "notes", "aliases"]
+        "format", "url", "status", "verified", "verified_on", "verification", "notes", "aliases", "region"]
 slim = [{k: r.get(k) for k in KEEP} for r in rows]
 assert len(slim) == len(rows)
 
@@ -48,9 +48,21 @@ const SHELL = %s;
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting()));
 });
+const polite = new Set(); // pages that reload themselves when it is safe
+self.addEventListener('message', e => { if (e.data === 'will-reload' && e.source) polite.add(e.source.id); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cme-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k.startsWith('cme-') && k !== CACHE);
+    await Promise.all(old.map(k => caches.delete(k)));
+    await self.clients.claim();
+    if (old.length) setTimeout(refreshOldPages, 1500);
+  })());
 });
+// Pages from versions before 2026-12-30 cannot reload themselves and would keep showing the old app.
+// Must run outside waitUntil: a page load waits for activation to finish, so awaiting navigate() there hangs both.
+async function refreshOldPages() {
+  for (const c of await self.clients.matchAll({ type: 'window' })) if (!polite.has(c.id)) c.navigate(c.url).catch(() => {});
+}
 self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin) return;

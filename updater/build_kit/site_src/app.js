@@ -76,14 +76,15 @@
     return true;
   }
   function options(kind) {
-    var m = {};
+    var m = {}, txt = {};
     all.forEach(function (e) {
       var v = kind === 'year' ? e.year : kind === 'month' ? e.month : kind === 'city' ? e.city : e.specialty;
       if (v == null || v === '' || v === 'TBA') return;
       m[v] = (m[v] || 0) + 1;
+      txt[v] = (txt[v] || v) + (kind === 'city' ? ' ' + (e.region || '') + ' ' + e.location : '');
     });
     var arr = Object.keys(m).map(function (k) {
-      return { value: String(k), count: m[k], label: kind === 'month' ? MONTHS[+k - 1] : String(k) };
+      return { value: String(k), count: m[k], label: kind === 'month' ? MONTHS[+k - 1] : String(k), text: kind === 'month' ? MONTHS[+k - 1] : txt[k] };
     });
     if (kind === 'year' || kind === 'month') arr.sort(function (a, b) { return +a.value - +b.value; });
     else arr.sort(function (a, b) { return a.label.localeCompare(b.label); });
@@ -189,15 +190,30 @@
     fs.kind = kind; fs.opts = options(kind);
     $('fsTitle').textContent = f.title;
     var find = $('fsFind'); find.value = ''; find.hidden = fs.opts.length <= 12;
+    find.placeholder = kind === 'city' ? 'Type a city or state' : 'Type to narrow the list';
     paintOpts('');
-    var d = $('filterSheet'); if (!d.open) d.showModal();
+    var d = $('filterSheet'); d.classList.toggle('top', !find.hidden); fitSheet(); if (!d.open) d.showModal();
   }
   function paintOpts(q) {
-    var n = norm(q), sel = S[fs.kind];
-    var rows = [{ value: '', label: 'All', count: null }].concat(fs.opts.filter(function (o) { return !n || norm(o.label).indexOf(n) >= 0; }));
+    var n = q.trim(), sel = S[fs.kind], found = CMESearch.pick(fs.opts, n);
+    fs.found = found;
+    var rows = (n ? [] : [{ value: '', label: 'All', count: null }]).concat(found);
     $('fsList').innerHTML = rows.map(function (o) {
       return '<li><button type="button" class="opt" data-v="' + esc(o.value) + '" aria-pressed="' + (sel === o.value) + '"><span>' + esc(o.label) + '</span>' + (o.count != null ? '<small>' + o.count + '</small>' : '') + '</button></li>';
-    }).join('');
+    }).join('') + (n ? '<li><button type="button" class="opt all" data-search="1"><span>Search everything for “' + esc(n) + '”</span></button></li>' : '');
+  }
+  function searchFor(text) { $('filterSheet').close(); S.q = text.trim(); $('q').value = S.q; closed = {}; render(); }
+  // Go / Enter on the phone keyboard: take the only (or exact) match, otherwise search everything
+  function submitFind() {
+    var v = $('fsFind').value, w = CMESearch.words(v).join(' '); if (!w) return;
+    var f = fs.found, one = f.length === 1 ? f[0] : f.filter(function (o) { return CMESearch.words(o.label).join(' ') === w; })[0];
+    $('fsFind').blur();
+    if (one) { $('filterSheet').close(); setFilter(fs.kind, one.value); } else searchFor(v);
+  }
+  // keep the sheet inside the part of the screen the keyboard does not cover
+  function fitSheet() {
+    var vv = window.visualViewport, st = document.documentElement.style;
+    st.setProperty('--vvh', (vv ? vv.height : window.innerHeight) + 'px'); st.setProperty('--vvt', (vv ? vv.offsetTop : 0) + 'px');
   }
 
   /* ---------- detail sheet ---------- */
@@ -283,7 +299,9 @@
       var ex = cur.filter(function (e) { return e.precision === 'exact'; });
       if (ex.length) download('cme-calendar-' + today + '.ics', buildICS(ex));
     });
-    $('fsList').addEventListener('click', function (ev) { var b = ev.target.closest('.opt'); if (!b) return; $('filterSheet').close(); setFilter(fs.kind, b.dataset.v); });
+    $('fsList').addEventListener('click', function (ev) { var b = ev.target.closest('.opt'); if (!b) return; if (b.dataset.search) return searchFor($('fsFind').value); $('filterSheet').close(); setFilter(fs.kind, b.dataset.v); });
+    $('fsFind').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); submitFind(); } });
+    if (window.visualViewport) ['resize', 'scroll'].forEach(function (n) { visualViewport.addEventListener(n, fitSheet); });
     $('fsFind').addEventListener('input', function (ev) { paintOpts(ev.target.value); });
     $('fsClose').addEventListener('click', function () { $('filterSheet').close(); });
     $('dsClose').addEventListener('click', function () { $('detailSheet').close(); });
@@ -300,8 +318,10 @@
       var v = saved[k]; if (!v) return;
       if (options(k).some(function (o) { return o.value === String(v); })) S[k] = String(v);
     });
+    try { var kept = sessionStorage.getItem('cme_q'); if (kept) { S.q = kept; $('q').value = kept; sessionStorage.removeItem('cme_q'); } } catch (e) {}
     buildTiles(); wire(); render();
     $('foot').textContent = 'Data compiled ' + (data.asOf || '') + ' · ' + (data.count || (data.entries || []).length) + ' conferences tracked. Dates and venues can change: confirm with the organizer before you book. Only conferences with confirmed dates are exported.';
+    if (window.caches) caches.keys().then(function (k) { k = k.filter(function (x) { return x.indexOf('cme-2') === 0; }).sort(); if (k.length) $('foot').textContent += ' App version ' + k[k.length - 1].slice(4) + '.'; }).catch(function () {});
   }
   function load() {
     $('months').innerHTML = '<div class="empty" role="status">Loading conferences…</div>';
@@ -312,6 +332,25 @@
   }
   load();
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    var sw = navigator.serviceWorker, had = !!sw.controller, due = false;
+    // a new version took over: reload once, but never while the user is typing or has a sheet open
+    var refresh = function () {
+      if (!due || document.querySelector('dialog[open]') || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;
+      due = false; try { if (S.q) sessionStorage.setItem('cme_q', S.q); } catch (e) {}
+      location.reload();
+    };
+    sw.addEventListener('controllerchange', function () {
+      if (!had) { had = true; return; }
+      if (sw.controller) sw.controller.postMessage('will-reload');
+      due = true; refresh();
+    });
+    document.addEventListener('focusout', function () { setTimeout(refresh, 400); });
+    document.addEventListener('close', function () { setTimeout(refresh, 400); }, true);
+    window.addEventListener('load', function () {
+      sw.register('sw.js').then(function (reg) {
+        // an installed app can stay open for days: look for a new version each time it comes back to the front
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); });
+      }).catch(function () {});
+    });
   }
 })();

@@ -171,6 +171,14 @@ ALIASES = [{k: (v or "").strip() for k, v in a.items()} for a in csv.DictReader(
 REGIONS = dict(p.split("=") for p in """AL=Alabama;AK=Alaska;AZ=Arizona;AR=Arkansas;CA=California;CO=Colorado;CT=Connecticut;DE=Delaware;DC=District of Columbia;FL=Florida;GA=Georgia;HI=Hawaii;ID=Idaho;IL=Illinois;IN=Indiana;IA=Iowa;KS=Kansas;KY=Kentucky;LA=Louisiana;ME=Maine;MD=Maryland;MA=Massachusetts;MI=Michigan;MN=Minnesota;MS=Mississippi;MO=Missouri;MT=Montana;NE=Nebraska;NV=Nevada;NH=New Hampshire;NJ=New Jersey;NM=New Mexico;NY=New York;NC=North Carolina;ND=North Dakota;OH=Ohio;OK=Oklahoma;OR=Oregon;PA=Pennsylvania;RI=Rhode Island;SC=South Carolina;SD=South Dakota;TN=Tennessee;TX=Texas;UT=Utah;VT=Vermont;VA=Virginia;WA=Washington;WV=West Virginia;WI=Wisconsin;WY=Wyoming;AB=Alberta;BC=British Columbia;MB=Manitoba;NB=New Brunswick;NL=Newfoundland and Labrador;NS=Nova Scotia;ON=Ontario;PEI=Prince Edward Island;PE=Prince Edward Island;QC=Quebec;SK=Saskatchewan""".split(";"))
 CANADA = {"AB", "BC", "MB", "NB", "NL", "NS", "ON", "PEI", "PE", "QC", "SK"}
 
+def region_for(location):
+    out = []
+    for part in [p.strip().replace(".", "") for p in re.split(r"[,(/]", location)][1:]:
+        code = part if part in REGIONS else next((c for c, full in REGIONS.items() if full.lower() == part.lower()), None)
+        if code:
+            out += [code, REGIONS[code], "Canada" if code in CANADA else "USA United States"]
+    return " ".join(dict.fromkeys(out))
+
 def aliases_for(name, society, series, spec, location):
     text, out = f"{name} {society}", []
     for a in ALIASES:
@@ -185,11 +193,8 @@ def aliases_for(name, society, series, spec, location):
                 out.append(key)
         if ok:
             out.append(a["Full_Name"])
-    for part in [p.strip().replace(".", "") for p in re.split(r"[,(/]", location)][1:]:
-        code = part if part in REGIONS else next((c for c, full in REGIONS.items() if full.lower() == part.lower()), None)
-        if code:
-            out += [code, REGIONS[code], "Canada" if code in CANADA else "USA United States"]
-    return " ".join(dict.fromkeys(out))
+    out.append(region_for(location))
+    return " ".join(dict.fromkeys(x for x in out if x))
 
 # ---------------------------------------------------------------- status mapping
 STATUS = {"Confirmed": "Confirmed", "Completed": "Completed", "Unverified": "Unverified",
@@ -309,7 +314,8 @@ for n, r in enumerate(rows, 2):  # n = spreadsheet line number (header is line 1
                         conflict=False, source=r["Source"],
                         series_id=r["Series_ID"], verification=ver, verified_on=r["Verified_On"], verified_source_url=r["Verified_Source_URL"],
                         date_state=ds, status_raw=raw_status,
-                        aliases=aliases_for(name, r["Society"], r["Series_ID"], spec, raw_loc)))
+                        aliases=aliases_for(name, r["Society"], r["Series_ID"], spec, raw_loc),
+                        region=region_for(raw_loc)))
 
 # ---------------------------------------------------------------- duplicates
 def dup_report(keyfn, label):

@@ -36,6 +36,13 @@ for (const e of all) {
   if (e.start && e.city !== 'TBA') qs.push(`${e.city} ${M[e.month - 1]} ${e.year}`);
   for (const q of qs) { auto++; const r = S.run(all, q); if (r.tier !== 'exact' || !r.list.includes(e)) bad(`self-search "${q}" does not find id ${e.id} ${e.name}`); }
 }
+// City list: each city must be found as typed on a phone (trailing space, "City, ST", no space, lower case)
+const cities = {}; all.forEach(e => { if (e.city && e.city !== 'TBA') cities[e.city] = (cities[e.city] || e.city) + ' ' + (e.region || '') + ' ' + e.location; });
+const opts = Object.keys(cities).map(c => ({ value: c, text: cities[c] }));
+for (const e of all) if (cities[e.city]) for (const q of [e.city, e.city + ' ', e.city.toLowerCase() + ',', e.city.replace(/ /g, ''), e.city === 'Online' ? 'online' : e.location]) {
+  auto++; if (!S.pick(opts, q).some(o => o.value === e.city)) bad(`city list "${q}" does not find ${e.city}`);
+}
+for (const q of ['San Diego ', 'San Diego, CA', 'san diego california', 'Sandiego', 'California']) { auto++; if (!S.pick(opts, q).some(o => o.value === 'San Diego')) bad(`city list "${q}" does not find San Diego`); }
 for (const q of ['zzzqqq', 'xylophone']) if (S.run(all, q).tier !== 'none') bad(`nonsense "${q}" returned results`);
-console.log(`search test: golden ${n} run, ${skip} skipped; ${auto} self-searches over ${all.length} upcoming conferences; FAILURES: ${fail}`);
+console.log(`search test: golden ${n} run, ${skip} skipped; ${auto} automatic searches over ${all.length} upcoming conferences; FAILURES: ${fail}`);
 process.exit(fail ? 1 : 0);
