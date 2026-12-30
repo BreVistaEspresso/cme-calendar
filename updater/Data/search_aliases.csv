@@ -1,0 +1,132 @@
+Key,Specialty,Full_Name
+AAAAI,,"American Academy of Allergy, Asthma & Immunology"
+ACAAI,,"American College of Allergy, Asthma and Immunology"
+EAACI,,European Academy of Allergy and Clinical Immunology
+AACE,,American Association of Clinical Endocrinology
+AACR,,American Association for Cancer Research
+AAEM,,American Academy of Emergency Medicine
+AAFP,,American Academy of Family Physicians
+FMX,,Family Medicine Experience
+AAGP,,American Association for Geriatric Psychiatry
+AAHPM,,American Academy of Hospice and Palliative Medicine
+AAN,,American Academy of Neurology
+AANS,,American Association of Neurological Surgeons
+AAP,Pediatrics,American Academy of Pediatrics
+AASLD,,American Association for the Study of Liver Diseases
+AATS,,American Association for Thoracic Surgery
+ACC,,American College of Cardiology
+ACC.27,,American College of Cardiology
+ACEP,,American College of Emergency Physicians
+ACFP,,Alberta College of Family Physicians
+ACG,,American College of Gastroenterology
+ACLM,,American College of Lifestyle Medicine
+ACOG,,American College of Obstetricians and Gynecologists
+ACP,Internal Medicine,American College of Physicians
+ACPM,,American College of Preventive Medicine
+ACR,Radiology,American College of Radiology
+ACR,Rheumatology,American College of Rheumatology
+ACSM,,American College of Sports Medicine
+ADA,Endocrinology,American Diabetes Association
+AGA,Gastroenterology,American Gastroenterological Association
+AGS,Geriatrics,American Geriatrics Society
+AHA,,American Heart Association
+AIHM,,Academy of Integrative Health and Medicine
+AMSSM,,American Medical Society for Sports Medicine
+ANESTHESIOLOGY,,American Society of Anesthesiologists ASA
+APA,Psychiatry,American Psychiatric Association
+ASCO,,American Society of Clinical Oncology
+ASGE,,American Society for Gastrointestinal Endoscopy
+ASH,Hematology,American Society of Hematology
+ASN,Nephrology,American Society of Nephrology
+ASTRO,,American Society for Radiation Oncology
+ATS,Pulmonology,American Thoracic Society
+AUA,Urology,American Urological Association
+BGS,,British Geriatrics Society
+BSEM,,British Society for Ecological Medicine
+BSG,,British Society of Gastroenterology
+BSLM,,British Society of Lifestyle Medicine
+CAEP,,Canadian Association of Emergency Physicians
+CAIR,,Canadian Association for Interventional Radiology
+CAS,Anesthesiology,Canadian Anesthesiologists' Society
+CASEM,,Canadian Academy of Sport and Exercise Medicine
+CDDW,,Canadian Digestive Diseases Week
+CGS,Geriatrics,Canadian Geriatrics Society
+CHEST,Pulmonology,American College of Chest Physicians
+CHPCA,,Canadian Hospice Palliative Care Association
+CNS,Neurosurgery,Congress of Neurological Surgeons
+CPA,Psychiatry,Canadian Psychiatric Association
+CROI,,Conference on Retroviruses and Opportunistic Infections
+CSIM,,Canadian Society of Internal Medicine
+CUA,,Canadian Urological Association
+DDW,,Digestive Disease Week
+EACVI,,European Association of Cardiovascular Imaging ESC
+EAN,Neurology,European Academy of Neurology
+EANS,,European Association of Neurosurgical Societies
+EAPC,Palliative Care,European Association for Palliative Care
+EAPCI,,European Association of Percutaneous Cardiovascular Interventions ESC
+EASD,,European Association for the Study of Diabetes
+EASL,,European Association for the Study of the Liver
+EASO,,European Association for the Study of Obesity
+EAU,,European Association of Urology
+EBMT,,European Society for Blood and Marrow Transplantation
+ECIM,,European Congress of Internal Medicine EFIM European Federation of Internal Medicine
+EHA,Hematology,European Hematology Association
+EHRA,,European Heart Rhythm Association ESC
+ELSO,,Extracorporeal Life Support Organization
+EuroELSO,,Extracorporeal Life Support Organization
+ENDO,Endocrinology,Endocrine Society
+ERA,Nephrology,European Renal Association
+ERS,Pulmonology,European Respiratory Society
+ESC,Cardiology,European Society of Cardiology
+ESCMID,,European Society of Clinical Microbiology and Infectious Diseases
+ESICM,,European Society of Intensive Care Medicine
+ESMO,,European Society for Medical Oncology
+ESOC,,European Stroke Organisation Conference
+ESPID,,European Society for Paediatric Infectious Diseases
+ESVS,,European Society for Vascular Surgery
+EULAR,,European Alliance of Associations for Rheumatology
+EUSEM,,European Society for Emergency Medicine
+Euroanaesthesia,,European Society of Anaesthesiology and Intensive Care ESAIC
+Family Medicine Forum,,College of Family Physicians of Canada CFPC FMF
+HFSA,,Heart Failure Society of America
+HPCO,,Hospice Palliative Care Ontario
+HRS,Cardiology,Heart Rhythm Society
+HMS,,Harvard Medical School
+IARS,,International Anesthesia Research Society
+IDWeek,,Infectious Diseases Society of America IDSA
+IFM,,Institute for Functional Medicine
+ISICEM,,International Symposium on Intensive Care and Emergency Medicine Brussels
+ISTH,,International Society on Thrombosis and Haemostasis
+NAEMSP,,National Association of EMS Physicians
+NCS,Critical Care,Neurocritical Care Society
+NKF,,National Kidney Foundation
+NLA,,National Lipid Association
+OMA,Obesity Medicine,Obesity Medicine Association
+PALTmed,,Post-Acute and Long-Term Care Medical Association
+PAS,Pediatrics,Pediatric Academic Societies
+PHM,Pediatrics,Pediatric Hospital Medicine
+RSNA,,Radiological Society of North America
+SAEM,,Society for Academic Emergency Medicine
+SCAI,,Society for Cardiovascular Angiography and Interventions
+SCCM,,Society of Critical Care Medicine
+SCCT,,Society of Cardiovascular Computed Tomography
+SGIM,,Society of General Internal Medicine
+SHM,,Society of Hospital Medicine
+SMFM,,Society for Maternal-Fetal Medicine
+SOAP,Anesthesiology,Society for Obstetric Anesthesia and Perinatology
+SSO,,Society of Surgical Oncology
+STFM,,Society of Teachers of Family Medicine
+STS,Cardiothoracic Surgery,Society of Thoracic Surgeons
+SVS,,Society for Vascular Surgery
+TCT,Cardiology,Cardiovascular Research Foundation CRF
+UEG,,United European Gastroenterology
+WONCA,,World Organization of Family Doctors
+series:international-stroke,,American Heart Association American Stroke Association AHA ASA ISC
+series:aha-international-stroke,,American Stroke Association
+series:world-nephrology,,International Society of Nephrology ISN WCN
+series:heart-failure,,Heart Failure Association of the ESC European Society of Cardiology HFA
+series:canadian-society-nephrology,,CSN
+series:canadian-respiratory,,Canadian Thoracic Society CTS CRC
+series:pulmonary-critical-care-medicine,,Harvard Medical School HMS
+series:obesity-medicine-association-autumn-summit,,OMA
+series:obesityweek,,The Obesity Society TOS

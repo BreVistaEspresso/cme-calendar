@@ -16,7 +16,7 @@ Usage  : python3 build_data.py <events.csv> <out_dir> [YYYY-MM-DD]
          The optional date is the run date; it defaults to the system date. Pass it explicitly in scheduled runs.
 Exit   : 0 = ok, 2 = hard validation failure (conferences.json is still written so the failure can be inspected).
 """
-import csv, json, re, sys, datetime as dt, collections
+import csv, json, os, re, sys, datetime as dt, collections
 
 if len(sys.argv) < 3:
     sys.exit("usage: build_data.py <events.csv> <out_dir> [YYYY-MM-DD]")
@@ -48,6 +48,7 @@ RULES = [
     (r"lifestyle|aclm|\blm2\d|bslm|elmc", "Lifestyle Medicine"),
     (r"obesity|\boma\b|\beco 20|ukco|anzos|scope", "Obesity Medicine"),
     (r"functional medicine|\bifm\b|aihm|integrative|bsem|ecological|acnem", "Functional Medicine"),
+    (r"\bacpm\b|preventive medicine 20", "Preventive Medicine"),
     (r"geriatric psychiatry|\bcagp\b|aagp", "Geriatric Psychiatry"),
     (r"geriatric|\bags\b|eugms|anzsgm|gerontology|dementia", "Geriatrics"),
     (r"palliative|aahpm|hospice", "Palliative Care"),
@@ -161,6 +162,34 @@ def clean_notes(raw, verification=""):
         if part:
             out.append(part)
     return " ".join(out)
+
+# ---------------------------------------------------------------- search aliases (search only, never displayed)
+# search_aliases.csv sits beside events.csv. Key = acronym/name matched as a whole word in Conference + Society, or "series:<Series_ID>".
+# Specialty (optional) limits an ambiguous acronym, e.g. ACR = Rheumatology or Radiology.
+ALIAS_PATH = os.path.join(os.path.dirname(os.path.abspath(EVENTS)), "search_aliases.csv")
+ALIASES = [{k: (v or "").strip() for k, v in a.items()} for a in csv.DictReader(open(ALIAS_PATH, encoding="utf-8-sig", newline=""))] if os.path.exists(ALIAS_PATH) else []
+REGIONS = dict(p.split("=") for p in """AL=Alabama;AK=Alaska;AZ=Arizona;AR=Arkansas;CA=California;CO=Colorado;CT=Connecticut;DE=Delaware;DC=District of Columbia;FL=Florida;GA=Georgia;HI=Hawaii;ID=Idaho;IL=Illinois;IN=Indiana;IA=Iowa;KS=Kansas;KY=Kentucky;LA=Louisiana;ME=Maine;MD=Maryland;MA=Massachusetts;MI=Michigan;MN=Minnesota;MS=Mississippi;MO=Missouri;MT=Montana;NE=Nebraska;NV=Nevada;NH=New Hampshire;NJ=New Jersey;NM=New Mexico;NY=New York;NC=North Carolina;ND=North Dakota;OH=Ohio;OK=Oklahoma;OR=Oregon;PA=Pennsylvania;RI=Rhode Island;SC=South Carolina;SD=South Dakota;TN=Tennessee;TX=Texas;UT=Utah;VT=Vermont;VA=Virginia;WA=Washington;WV=West Virginia;WI=Wisconsin;WY=Wyoming;AB=Alberta;BC=British Columbia;MB=Manitoba;NB=New Brunswick;NL=Newfoundland and Labrador;NS=Nova Scotia;ON=Ontario;PEI=Prince Edward Island;PE=Prince Edward Island;QC=Quebec;SK=Saskatchewan""".split(";"))
+CANADA = {"AB", "BC", "MB", "NB", "NL", "NS", "ON", "PEI", "PE", "QC", "SK"}
+
+def aliases_for(name, society, series, spec, location):
+    text, out = f"{name} {society}", []
+    for a in ALIASES:
+        if a["Specialty"] and a["Specialty"] != spec:
+            continue
+        key = a["Key"]
+        if key.startswith("series:"):
+            ok = key[7:] == series
+        else:
+            ok = re.search(r"(?<![A-Za-z])" + re.escape(key) + r"(?![A-Za-z])", text) or society.lower().startswith(a["Full_Name"].lower())
+            if ok:
+                out.append(key)
+        if ok:
+            out.append(a["Full_Name"])
+    for part in [p.strip().replace(".", "") for p in re.split(r"[,(/]", location)][1:]:
+        code = part if part in REGIONS else next((c for c, full in REGIONS.items() if full.lower() == part.lower()), None)
+        if code:
+            out += [code, REGIONS[code], "Canada" if code in CANADA else "USA United States"]
+    return " ".join(dict.fromkeys(out))
 
 # ---------------------------------------------------------------- status mapping
 STATUS = {"Confirmed": "Confirmed", "Completed": "Completed", "Unverified": "Unverified",
@@ -279,7 +308,8 @@ for n, r in enumerate(rows, 2):  # n = spreadsheet line number (header is line 1
                         location=loc_disp, city=city, format=fmt, url=url, status=status, verified=r["Last_Verified"], notes=notes,
                         conflict=False, source=r["Source"],
                         series_id=r["Series_ID"], verification=ver, verified_on=r["Verified_On"], verified_source_url=r["Verified_Source_URL"],
-                        date_state=ds, status_raw=raw_status))
+                        date_state=ds, status_raw=raw_status,
+                        aliases=aliases_for(name, r["Society"], r["Series_ID"], spec, raw_loc)))
 
 # ---------------------------------------------------------------- duplicates
 def dup_report(keyfn, label):

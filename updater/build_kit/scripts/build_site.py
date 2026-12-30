@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the deployable CME Calendar PWA (Design E) into <out>/.
 Usage: python3 -I build_site.py <src_dir> <conferences.json from build_data.py> <out_dir> YYYY-MM-DD
-Static output: index.html, styles.css, app.js, sw.js, manifest.webmanifest, icons, fonts/, img/, conferences.json, .nojekyll
+Static output: index.html, styles.css, search.js, app.js, sw.js, manifest.webmanifest, icons, fonts/, img/, conferences.json, .nojekyll
 Pass the run date explicitly in scheduled runs; it stamps the data and the service-worker cache version."""
 import sys, os, json, shutil, datetime as dt, hashlib
 
@@ -11,7 +11,7 @@ asof = f"{d:%B} {d.day}, {d.year}"
 rows = json.load(open(data_path, encoding="utf-8"))
 
 KEEP = ["id", "name", "society", "specialty", "precision", "start", "end", "year", "month", "dates", "location", "city",
-        "format", "url", "status", "verified", "verified_on", "verification", "notes"]
+        "format", "url", "status", "verified", "verified_on", "verification", "notes", "aliases"]
 slim = [{k: r.get(k) for k in KEEP} for r in rows]
 assert len(slim) == len(rows)
 
@@ -34,7 +34,7 @@ json.dump({
 }, open(f"{out}/manifest.webmanifest", "w"), indent=1)
 
 # service worker: version = run date + hash of the shell files, so any change refreshes the cache
-shell = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
+shell = ["./", "index.html", "styles.css", "search.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
          "img/stage.webp", "img/logo.webp", "img/panel.webp", "img/workshop.webp", "img/boardroom.webp",
          "fonts/pjs-500.woff2", "fonts/pjs-600.woff2", "fonts/pjs-700.woff2", "fonts/pjs-800.woff2", "conferences.json"]
 h = hashlib.sha1()

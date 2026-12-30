@@ -3,7 +3,7 @@ name: cme-calendar-monthly-update
 description: Monthly update of Dr. Mistry's Global CME Calendar. Verifies every conference series against its official page, discovers new meetings, applies the pruning rules, writes a change report, and rebuilds and republishes the calendar. Use when asked to update, refresh or trial-run the CME calendar, or when the monthly scheduled task fires.
 ---
 
-# Global CME Calendar: Monthly Update Protocol (v0.2, post-pilot)
+# Global CME Calendar: Monthly Update Protocol (v0.3; section 20 governs run order and success criteria)
 
 This protocol runs in a fresh session with no memory of earlier chats. Everything needed is in this file and in the data files it names. Follow it in order. Do not improvise around a failed gate; hold the item and report it.
 
@@ -47,7 +47,7 @@ Do not rename existing Status values; the build scripts depend on them.
 Lowercase slug, hyphens, society or organizer plus meeting, no year, no city. Examples: `esc-congress`, `easd-annual`, `hms-update-hospital-medicine`. On a collision, prefix the society. IDs never change once assigned. Different city in a different year is the same series.
 
 ### Specialty
-Use only the approved labels: Anesthesiology, Cardiology, Critical Care, Endocrinology, Family Medicine, Functional Medicine, Gastroenterology, Geriatrics, Geriatric Psychiatry, Hepatology, Hospital Medicine, Infectious Disease, Internal Medicine, Lifestyle Medicine, Longevity Medicine, Nephrology, Neurology, Neurosurgery, OB/GYN, Obesity Medicine, Oncology, Palliative Care, Psychiatry, Pulmonology, Radiology, Rheumatology, Sports Medicine, Urology, Vascular Surgery, plus Allergy & Immunology, Emergency Medicine, Hematology, Pediatrics. A new label is never created by this run; list the event under "Held: needs decision".
+Use only the approved labels: Anesthesiology, Cardiology, Critical Care, Endocrinology, Family Medicine, Functional Medicine, Gastroenterology, Geriatrics, Geriatric Psychiatry, Hepatology, Hospital Medicine, Infectious Disease, Internal Medicine, Lifestyle Medicine, Longevity Medicine, Nephrology, Neurology, Neurosurgery, OB/GYN, Obesity Medicine, Oncology, Palliative Care, Psychiatry, Pulmonology, Radiology, Rheumatology, Sports Medicine, Urology, Vascular Surgery, plus Allergy & Immunology, Emergency Medicine, Hematology, Pediatrics, Cardiothoracic Surgery (section 19), Preventive Medicine (section 20). A new label is never created by this run; list the event under "Held: needs decision".
 
 ## 3. Inclusion and exclusion
 
@@ -228,3 +228,49 @@ For JS-rendered organizer sites (esmo.org, asco.org, ddw.org, asge.org, a4m.com)
 - Standing removals (do not re-surface): Endocrine Society Center on Obesity Launch, Mayo IM Review for NPs/PAs/Primary, SCOPE Live/World Obesity placeholder, Gastroenterology/Hepatology/Digestive Diseases Summit placeholder, Cleveland Hospital Medicine Summit OnDemand, PAH M&M series, ASGE & Central American Postgraduate Course (Aug 2026, past, no successor).
 - Audience rule applied: a course whose page lists athletic trainers/PTs first but is physician-led (MD faculty, AMA PRA Cat 1, MD fee tier) is KEPT (Mayo Sports Medicine Summit 2027, Verified).
 - When an organizer page contradicts itself on dates, add the occurrence as Unverified using the structured fields and a public note 'Dates to be confirmed by the organizer.' (Mayo Care of the Older Adult 2027: Nov 15-19, Wailea).
+
+
+## 20. Run order, coverage and success criteria (approved by Dr. Mistry 2026-12-29)
+
+Why: the November and December 2026 runs skipped discovery, re-verified 1 and 21 rows, and still reported success. ACPM Preventive Medicine 2027 was missed because its specialty had no label and so no discovery search. **Where this section conflicts with sections 5, 6, 9 or 10, this section wins.** Gates G1-G8, the pruning rules and rule 0.2 are unchanged.
+
+### 20.1 Approved label
+**Preventive Medicine** is an approved specialty (ACPM and similar). Do not create other labels. List promising events that fit no approved label under "Held: needs decision", with the label they would need.
+
+### 20.2 Fixed order and separate budgets
+Discovery runs FIRST and has its own budget, so verification can never use it up. At most 100 web calls (searches plus fetches) per run:
+
+| Phase | Budget | Work |
+|---|---|---|
+| A. Discovery | 35 | This month's rotation group (20.3) |
+| B. Society checklist | 20 | Gaps due this month (20.4) |
+| C. Verification | 45 | Events starting soonest that were not checked in the last 60 days; then Unverified rows; then Checked-not-announced rows |
+
+Unused budget passes to the next phase. Never take budget from A or B for C. Write results to disk after each phase.
+
+### 20.3 Discovery rotation (`Data/discovery_log.csv`)
+Group A: Jan, Apr, Jul, Oct. Group B: Feb, May, Aug, Nov. Group C: Mar, Jun, Sep, Dec. Every specialty is therefore swept once a quarter.
+- For each specialty in the group, run at least two searches: (1) `<specialty> annual meeting <year> CME` and (2) a Canada or sub-specialty query from section 6.
+- Accept candidates by section 6 steps 3 and 4.
+- After each specialty, set Last_Swept to the run date and fill Searches, Candidates and Added. Never set Last_Swept for a specialty that was not searched.
+
+### 20.4 Society checklist (`Data/society_watchlist.csv`)
+Each row is a society whose main meeting should always be present. `tests/check_coverage.py` lists societies with no upcoming meeting. For each one due this month, search the organizer's site and then either:
+- add the meeting (events.csv and registry.csv) and put its Series_ID in the checklist row; or
+- set Gap_Checked_On to the run date and write a one-line Gap_Note (for example "2027 dates not announced on ccs.ca"). A note needs a page read this run; "not found" alone is not enough.
+Series_ID may hold several IDs separated by `;`. The checklist was seeded from general knowledge: correct a society name or remove a defunct one only with an organizer source, and say so in the report.
+
+### 20.5 Search data
+- Fill `Society` with the organizer's full name on every added row.
+- `Data/search_aliases.csv` maps acronyms to full names. It affects search only and is never displayed. Add a row for any new acronym; fill Specialty when the acronym is ambiguous.
+- When a user reports a miss, add the exact text they searched to `Data/golden_searches.csv`.
+- When a golden row is reported as SKIP because its date passed, update Expect_Start to the next edition once that edition is in events.csv.
+
+### 20.6 Tests before publishing
+1. Build (`assemble.sh`, then `build_site.py`).
+2. `node updater/tests/check_search.js updater/build_kit/site updater/Data/golden_searches.csv updater/build_kit/build/conferences.json $RUN_DATE` must exit 0. **Any failure blocks publishing.** Fix the data or alias, never the expected answer, unless the edition has passed.
+3. `python3 -I updater/tests/check_coverage.py updater/Data $RUN_DATE --out updater/runs/${RUN_DATE}_coverage.md` gives COMPLETE (exit 0) or PARTIAL (exit 3). PARTIAL does not block publishing of safe data. Any other exit code does.
+
+### 20.7 Reporting
+- The first line of the run report and of the final chat message is the script's result: `RUN STATUS: COMPLETE` or `RUN STATUS: PARTIAL`, followed by its reasons. Never write COMPLETE, "successful" or similar when the script says PARTIAL, and never edit the thresholds to change the result.
+- Then: added, changed, held, gaps explained, gaps open, calls used per phase.

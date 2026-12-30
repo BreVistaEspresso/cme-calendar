@@ -28,6 +28,8 @@
 
   var all = [], meta = {}, today = (window.__CME_TODAY__ || todayISO());
   var S = { q: '', year: '', month: '', city: '', spec: '', open: undefined };
+  var AUTO_OPEN_MAX = 60; // a search or filter with this many results or fewer shows every card, not just the first month
+  var closed = {};        // months the user collapsed while results are auto-opened
   var cur = []; // currently filtered list
   var byId = {};
 
@@ -55,7 +57,7 @@
       var dated = e.precision === 'exact' || e.precision === 'month';
       if (dated ? !(e.end >= today) : e.status === 'Completed') return;
       e._key = dated ? e.start.slice(0, 7) : 'tba';
-      e._h = norm([e.name, e.society, e.city, e.location, e.specialty].join(' '));
+      e._ix = CMESearch.index(e);
       out.push(e);
       byId[e.id] = e;
     });
@@ -71,7 +73,6 @@
     if (st.month && String(e.month) !== st.month) return false;
     if (st.city && e.city !== st.city) return false;
     if (st.spec && e.specialty !== st.spec) return false;
-    if (st.q) { var toks = norm(st.q).split(/\s+/).filter(Boolean); for (var i = 0; i < toks.length; i++) if (e._h.indexOf(toks[i]) < 0) return false; }
     return true;
   }
   function options(kind) {
@@ -126,15 +127,31 @@
     return '<section class="month' + (open ? ' open' : '') + '" aria-label="' + esc(name) + '">' + head + body + '</section>';
   }
   function anyFilter() { return !!(S.q || S.year || S.month || S.city || S.spec); }
+  function hasFilter() { return !!(S.year || S.month || S.city || S.spec); }
+  function filterNames() { return FILTERS.filter(function (f) { return S[f.k]; }).map(function (f) { return f.k === 'month' ? MONTHS[+S.month - 1] : S[f.k]; }).join(', '); }
+  function autoOpen() { return anyFilter() && cur.length <= AUTO_OPEN_MAX; }
   function render(focusKey) {
-    cur = all.filter(function (e) { return matches(e, S); });
-    var g = groupsOf(cur);
+    var res = CMESearch.run(all.filter(function (e) { return matches(e, S); }), S.q);
+    var hiddenBy = 0; // full matches that the filters are hiding
+    if (S.q && hasFilter()) {
+      var wide = CMESearch.run(all, S.q);
+      if (wide.tier === 'exact') hiddenBy = wide.list.length - (res.tier === 'exact' ? res.list.length : 0);
+      if (hiddenBy && res.tier === 'closest') res = { list: [], tier: 'none' };
+    }
+    cur = res.list;
+    var g = groupsOf(cur), auto = autoOpen();
+    function isOpen(k) { return auto ? !closed[k] : S.open === k; }
     if (S.open === undefined || (S.open !== null && !g.map[S.open])) S.open = g.order.length ? g.order[0] : null;
     var host = $('months');
-    if (!cur.length) {
+    var notice = '';
+    if (hiddenBy) notice += '<div class="notice">Your filters (' + esc(filterNames()) + ') are hiding ' + hiddenBy + ' more ' + (hiddenBy === 1 ? 'match' : 'matches') + '.<button type="button" data-clear="1">Clear filters</button></div>';
+    if (res.tier === 'closest') notice += '<div class="notice">Nothing matches every word of “' + esc(S.q) + '”. These are the closest.</div>';
+    if (!cur.length && hiddenBy) {
+      host.innerHTML = notice;
+    } else if (!cur.length) {
       host.innerHTML = '<div class="empty">No conferences match' + (S.q ? ' “' + esc(S.q) + '”' : ' these filters') + '.<br>Try a different word or clear a filter.<br><button type="button" data-reset="1">Show all conferences</button></div>';
     } else {
-      host.innerHTML = g.order.map(function (k) { return monthHTML(k, g.map[k], S.open === k); }).join('');
+      host.innerHTML = notice + g.order.map(function (k) { return monthHTML(k, g.map[k], isOpen(k)); }).join('');
     }
     var ex = cur.filter(function (e) { return e.precision === 'exact'; }).length;
     var b = $('export'); b.disabled = !ex;
@@ -144,7 +161,7 @@
     updateTiles();
     if (focusKey) {
       var btn = host.querySelector('.m-head[data-key="' + focusKey + '"]');
-      if (btn) { btn.focus({ preventScroll: true }); if (S.open === focusKey) btn.closest('.month').scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
+      if (btn) { btn.focus({ preventScroll: true }); if (isOpen(focusKey) && !auto) btn.closest('.month').scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
     }
   }
   function buildTiles() {
@@ -241,23 +258,25 @@
   window.__cmeBuildICS = buildICS; // for tests
 
   /* ---------- events ---------- */
-  function setFilter(k, v) { S[k] = v; if (S.open === null) S.open = undefined; persist(); render(); }
-  function resetAll() { S.q = ''; S.year = S.month = S.city = S.spec = ''; S.open = undefined; $('q').value = ''; persist(); render(); }
+  function setFilter(k, v) { S[k] = v; closed = {}; if (S.open === null) S.open = undefined; persist(); render(); }
+  function clearFilters() { S.year = S.month = S.city = S.spec = ''; closed = {}; S.open = undefined; persist(); render(); }
+  function resetAll() { closed = {}; S.q = ''; S.year = S.month = S.city = S.spec = ''; S.open = undefined; $('q').value = ''; persist(); render(); }
   function wire() {
     var t;
     $('q').addEventListener('input', function (ev) {
       clearTimeout(t); var v = ev.target.value;
-      t = setTimeout(function () { S.q = v.trim(); if (S.open === null) S.open = undefined; render(); }, 60);
+      t = setTimeout(function () { S.q = v.trim(); closed = {}; if (S.open === null) S.open = undefined; render(); }, 60);
     });
     $('searchBox').addEventListener('click', function (ev) { if (ev.target.closest('.clear') == null) $('q').focus(); });
-    $('clearQ').addEventListener('click', function () { $('q').value = ''; S.q = ''; render(); $('q').focus(); });
+    $('clearQ').addEventListener('click', function () { $('q').value = ''; S.q = ''; closed = {}; render(); $('q').focus(); });
     $('heroSearch').addEventListener('click', function () { var q = $('q'); q.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); q.focus({ preventScroll: true }); });
     $('viewAll').addEventListener('click', resetAll);
     $('filters').addEventListener('click', function (ev) { var b = ev.target.closest('.tile'); if (b) openFilter(b.dataset.f); });
     $('months').addEventListener('click', function (ev) {
-      var h = ev.target.closest('.m-head'), c = ev.target.closest('.card'), r = ev.target.closest('[data-reset]');
-      if (h) { var k = h.dataset.key; S.open = S.open === k ? null : k; render(k); }
+      var h = ev.target.closest('.m-head'), c = ev.target.closest('.card'), r = ev.target.closest('[data-reset]'), f = ev.target.closest('[data-clear]');
+      if (h) { var k = h.dataset.key; if (autoOpen()) closed[k] = !closed[k]; else S.open = S.open === k ? null : k; render(k); }
       else if (c) openDetail(c.dataset.id);
+      else if (f) clearFilters();
       else if (r) resetAll();
     });
     $('export').addEventListener('click', function () {

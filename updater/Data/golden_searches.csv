@@ -1,0 +1,22 @@
+Query,Expect_Series,Expect_Start,Mode,Why
+2027 Critical Care Congress (SCCM),sccm-critical-care,2027-03-14,exact,User-reported 2026-12-29: pasted title found nothing
+Society of Critical Care Medicine,sccm-critical-care,2027-03-14,exact,Full society name
+SCCM,sccm-critical-care,2027-03-14,exact,Acronym
+Preventive Medicine 2027 (ACPM),acpm-preventive-medicine,2027-05-03,exact,User-reported 2026-12-29: event missing
+American College of Preventive Medicine,acpm-preventive-medicine,2027-05-03,exact,Full society name
+AIC 2027 (Institute for Functional Medicine),international,2027-06-02,exact,User-reported 2026-12-29: pasted title found nothing
+Institute for Functional Medicine,international,2027-06-02,exact,Full society name
+FMX 2027 (AAFP),aafp-family-medicine-experience,2027-09-20,exact,User-reported 2026-12-29: pasted title found nothing
+American Academy of Family Physicians,aafp-family-medicine-experience,2027-09-20,exact,Full society name
+San Diego,sccm-critical-care,2027-03-14,exact,City
+San Diego March 2027,sccm-critical-care,2027-03-14,exact,City + month + year
+San Diego California,aafp-family-medicine-experience,2027-09-20,exact,State spelled out
+"Mar 14–16, 2027 San Diego",sccm-critical-care,2027-03-14,exact,Pasted dates
+San Diego Convention Center,sccm-critical-care,2027-03-14,closest,Venue is not stored; closest matches must appear
+Society of Hospital Medicine,shm-converge,2027-03-30,exact,Full society name
+SHM Converge,shm-converge,2027-03-30,exact,Core hospitalist meeting
+American Thoracic Society,ats-international,,exact,Full society name
+American College of Physicians,acp-internal-medicine,,exact,Full society name
+American College of Rheumatology,acr-convergence,,exact,ACR is ambiguous (Radiology or Rheumatology)
+American College of Radiology,acr,,exact,ACR is ambiguous (Radiology or Rheumatology)
+College of Family Physicians of Canada,cfpc-family-medicine-forum,,exact,Canadian full society name
