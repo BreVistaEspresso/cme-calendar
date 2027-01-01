@@ -1,16 +1,16 @@
 Specialty,Group,Last_Swept,Searches,Candidates,Added,Notes
-Critical Care,A,,,,,
-Hospital Medicine,A,,,,,
-Internal Medicine,A,,,,,
-Preventive Medicine,A,,,,,
-Emergency Medicine,A,,,,,
-Neurology,A,,,,,
-Hematology,A,,,,,
-Psychiatry,A,,,,,
-Radiology,A,,,,,
-Allergy & Immunology,A,,,,,
-Vascular Surgery,A,,,,,
-Longevity Medicine,A,,,,,
+Critical Care,A,2027-01-01,2,1,1,CCCF 2027 found on organizer site (fetched in phase B)
+Hospital Medicine,A,2027-01-01,2,1,1,UVM 2027 added; Mayo/UCSF already tracked
+Internal Medicine,A,2027-01-01,2,0,0,No new meetings; ACP/Mayo/Harvard already present
+Preventive Medicine,A,2027-01-01,2,0,0,"ACPM already present; AOCOPM 2027 midyear seen (occupational, osteopathic) not added"
+Emergency Medicine,A,2027-01-01,2,1,1,Banff EMRH 2027 added
+Neurology,A,2027-01-01,3,2,2,Mayo Hospital Neurology and Neuro/ICU 2027 added; CNSF and Canadian Stroke Congress 2027 not announced on pages read
+Hematology,A,2027-01-01,2,0,0,No new; Mayo/Penn/ASH already present; CHS page not found
+Psychiatry,A,2027-01-01,2,1,1,ACLP 2027 added
+Radiology,A,2027-01-01,2,0,0,RSNA present; CAR 2027 not stated on pages read
+Allergy & Immunology,A,2027-01-01,2,1,1,CBAC 2027 added; CSACI 2027 not confirmed
+Vascular Surgery,A,2027-01-01,2,0,0,SVS VAM present; CSVS shows no 2026/27 meeting
+Longevity Medicine,A,2027-01-01,2,0,0,Mayo Healthy Longevity already present (re-verified); CALM/Longevity Fest already present
 Family Medicine,B,,,,,
 Cardiology,B,,,,,
 Pulmonology,B,,,,,
